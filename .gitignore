@@ -18,3 +18,7 @@ wheels/
 
 # Environment
 .env
+
+# Atlas migrations -- ignored so every fresh clone starts unmigrated
+# and `make migrate-diff` always has something to generate.
+migrations/

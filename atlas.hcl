@@ -1,9 +1,13 @@
 // ---------------------------------------------------------------------------
 // Atlas project configuration
 //
-// Uses a composite schema that blends:
-//   1. SQLAlchemy models  (tables / indexes / FKs)
-//   2. Hand-written HCL   (roles, permissions, seed data)
+// Uses SQLAlchemy models as the schema source. With Atlas Pro enabled,
+// a composite schema blends models with HCL-defined roles & permissions.
+//
+// Toggle between free and pro mode:
+//   make atlas-free    # tables only (default)
+//   make atlas-pro     # tables + roles/permissions (requires atlas login)
+//   make atlas-mode    # show current mode
 //
 // Requires: atlas-provider-sqlalchemy (pip install atlas-provider-sqlalchemy)
 // ---------------------------------------------------------------------------
@@ -29,42 +33,36 @@ data "external_schema" "sqlalchemy" {
 }
 
 // ---------- composite schema: models + HCL security -------------------------
-//
-// To enable Database Security as Code (Atlas Pro), uncomment the second
-// schema "public" block below so that roles, users, and permissions from
-// schema/permissions.pg.hcl are merged into the desired state. Then switch
-// both environments from `src` to the `schema { ... }` block shown in the
-// commented-out sections.
+// Requires Atlas Pro. Merges SQLAlchemy tables with schema/permissions.pg.hcl.
 
-data "composite_schema" "app" {
-  // First layer: the SQLAlchemy ORM tables
-  schema "public" {
-    url = data.external_schema.sqlalchemy.url
-  }
-  // Second layer: hand-written HCL (roles, permissions, seed data)
-  // Requires Atlas Pro -- uncomment to enable:
+// @pro-begin
+// data "composite_schema" "app" {
   // schema "public" {
-  //   url = "file://schema/permissions.pg.hcl"
+    // url = data.external_schema.sqlalchemy.url
   // }
-}
+  // schema "public" {
+    // url = "file://schema/permissions.pg.hcl"
+  // }
+// }
+// @pro-end
 
 // ---------- environments ----------------------------------------------------
 
 env "local" {
-  src = data.composite_schema.app.url
+  // @free-begin
+  src = data.external_schema.sqlalchemy.url
+  // @free-end
+  // @pro-begin
+  // schema {
+    // src = data.composite_schema.app.url
+    // mode {
+      // roles       = true
+      // permissions = true
+    // }
+  // }
+  // @pro-end
   url = var.db_url
   dev = "docker://postgres/16/dev?search_path=public"
-
-  // Database Security as Code (Atlas Pro) -- to enable roles & permissions,
-  // replace the `src` attribute above with this `schema` block:
-  //
-  // schema {
-  //   src = data.composite_schema.app.url
-  //   mode {
-  //     roles       = true
-  //     permissions = true
-  //   }
-  // }
 
   migration {
     dir = "file://migrations"
@@ -79,20 +77,20 @@ env "local" {
 
 // Versioned workflow environment (same sources, explicit migration dir)
 env "versioned" {
-  src = data.composite_schema.app.url
+  // @free-begin
+  src = data.external_schema.sqlalchemy.url
+  // @free-end
+  // @pro-begin
+  // schema {
+    // src = data.composite_schema.app.url
+    // mode {
+      // roles       = true
+      // permissions = true
+    // }
+  // }
+  // @pro-end
   url = var.db_url
   dev = "docker://postgres/16/dev?search_path=public"
-
-  // Database Security as Code (Atlas Pro) -- to enable roles & permissions,
-  // replace the `src` attribute above with this `schema` block:
-  //
-  // schema {
-  //   src = data.composite_schema.app.url
-  //   mode {
-  //     roles       = true
-  //     permissions = true
-  //   }
-  // }
 
   migration {
     dir = "file://migrations"

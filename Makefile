@@ -16,7 +16,8 @@ DB_URL       ?= postgres://postgres:postgres@localhost:5432/atlas_test?sslmode=d
 ATLAS_ENV    ?= local
 MIGRATIONS   := migrations
 
-.PHONY: help install atlas-install ensure-atlas db-start db-stop \
+.PHONY: help install atlas-install ensure-atlas atlas-free atlas-pro atlas-mode \
+        db-start db-stop \
         schema-inspect schema-diff schema-apply \
         migrate-diff migrate-apply migrate-status migrate-lint migrate-hash \
         migrate-down migrate-validate \
@@ -51,6 +52,15 @@ ensure-atlas:
 			*) echo "Aborting. Install Atlas manually and try again."; exit 1;; \
 		esac; \
 	fi
+
+atlas-free: ## Switch atlas.hcl to free mode (tables only)
+	@./scripts/toggle-atlas-mode.sh free
+
+atlas-pro: ## Switch atlas.hcl to pro mode (tables + roles/permissions)
+	@./scripts/toggle-atlas-mode.sh pro
+
+atlas-mode: ## Show current atlas.hcl mode (free or pro)
+	@./scripts/toggle-atlas-mode.sh show
 
 # ---------- Local Postgres (Docker) ------------------------------------------
 
